@@ -18,7 +18,7 @@ class Priority(StrEnum):
 
 class TicketCreate(BaseModel):
     title: str = Field(min_length=3, max_length=120)
-    description: str
+    description: str = Field(max_length=5000)
     priority: Priority = Priority.medium
 
     @field_validator("description")

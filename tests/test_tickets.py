@@ -59,3 +59,30 @@ def test_filter_by_status_open():
     data = response.json()
     assert len(data) >= 1
     assert all(t["status"] == "open" for t in data)
+
+
+def test_create_ticket_rejects_invalid_priority():
+    response = client.post(
+        "/tickets",
+        json={"title": "Login geht nicht", "description": "x", "priority": "urgent"},
+    )
+    assert response.status_code == 422
+
+
+def test_create_ticket_rejects_too_long_description():
+    response = client.post(
+        "/tickets",
+        json={"title": "Login geht nicht", "description": "a" * 5001},
+    )
+    assert response.status_code == 422
+
+
+def test_filter_by_status_closed_returns_empty_list():
+    response = client.get("/tickets", params={"status": "closed"})
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_filter_by_invalid_status_returns_422():
+    response = client.get("/tickets", params={"status": "foo"})
+    assert response.status_code == 422
