@@ -43,3 +43,9 @@ class Ticket(TicketCreate):
     created_at: datetime
     category: Category | None = None
     summary: str | None = None
+
+
+class Classification(BaseModel):
+    category: Category
+    priority: Priority
+    summary: str = Field(min_length=1, max_length=500)
