@@ -1,3 +1,4 @@
+from app.llm import LLMClient, get_llm_client
 from app.schemas import Status, Ticket, TicketCreate
 from app.store import TicketStore, store
 
@@ -7,8 +8,9 @@ class TicketNotFoundError(Exception):
 
 
 class TicketService:
-    def __init__(self, ticket_store: TicketStore) -> None:
+    def __init__(self, ticket_store: TicketStore, llm_client: LLMClient) -> None:
         self._store = ticket_store
+        self._llm_client = llm_client
 
     def create_ticket(self, data: TicketCreate) -> Ticket:
         return self._store.create_ticket(data)
@@ -22,5 +24,24 @@ class TicketService:
             raise TicketNotFoundError(ticket_id)
         return ticket
 
+    def classify_ticket(self, ticket_id: int) -> Ticket:
+        ticket = self.get_ticket(ticket_id)
 
-service = TicketService(store)
+        result = self._llm_client.classify(
+            title=ticket.title,
+            description=ticket.description,
+        )
+
+        updated_ticket = ticket.model_copy(
+            update={
+                "category": result.category,
+                "summary": result.summary,
+                "priority": result.priority,
+            }
+        )
+
+        return self._store.update_ticket(updated_ticket)
+
+
+def get_ticket_service() -> TicketService:
+    return TicketService(store, get_llm_client())

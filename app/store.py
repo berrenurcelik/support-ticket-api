@@ -14,6 +14,9 @@ class TicketStore(ABC):
     @abstractmethod
     def get_ticket(self, ticket_id: int) -> Ticket | None: ...
 
+    @abstractmethod
+    def update_ticket(self, ticket: Ticket) -> Ticket: ...
+
 
 class InMemoryTicketStore(TicketStore):
     def __init__(self) -> None:
@@ -41,6 +44,10 @@ class InMemoryTicketStore(TicketStore):
 
     def get_ticket(self, ticket_id: int) -> Ticket | None:
         return self._tickets.get(ticket_id)
+
+    def update_ticket(self, ticket: Ticket) -> Ticket:
+        self._tickets[ticket.id] = ticket
+        return ticket
 
 
 store: TicketStore = InMemoryTicketStore()
