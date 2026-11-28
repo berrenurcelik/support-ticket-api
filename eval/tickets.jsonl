@@ -1,0 +1,4 @@
+{"title":"Rechnung fehlt","description":"Ich habe für meine letzte Zahlung keine Rechnung erhalten.","expected_category":"billing","expected_priority":"medium"}
+{"title":"Plattform komplett ausgefallen","description":"Seit heute Morgen ist die gesamte Plattform für alle Kunden unerreichbar.","expected_category":"technical_issue","expected_priority":"high"}
+{"title":"Passwort-Reset klappt nicht","description":"Der Link zum Zurücksetzen meines Passworts ist bereits abgelaufen.","expected_category":"account_access","expected_priority":"medium"}
+{"title":"Dunkelmodus gewünscht","description":"Ich wünsche mir einen Dunkelmodus für die Weboberfläche.","expected_category":"feature_request","expected_priority":"low"}
