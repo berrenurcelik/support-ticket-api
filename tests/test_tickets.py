@@ -1,3 +1,6 @@
+from app.llm import FakeLLMClient, LLMUnavailableError
+
+
 def test_create_ticket(client):
     response = client.post(
         "/tickets",
@@ -113,3 +116,32 @@ def test_classify_missing_ticket_returns_404(client):
     response = client.post("/tickets/99999/classify")
 
     assert response.status_code == 404
+
+
+def test_classify_returns_503_when_llm_is_unavailable(client, monkeypatch):
+    created = client.post(
+        "/tickets",
+        json={
+            "title": "Rechnung fehlt",
+            "description": "Ich habe keine Rechnung erhalten.",
+            "priority": "high",
+        },
+    )
+    assert created.status_code == 201
+    original_ticket = created.json()
+    ticket_id = original_ticket["id"]
+
+    def failing_classify(self, title, description):
+        raise LLMUnavailableError("Simulierter Modellausfall")
+
+    monkeypatch.setattr(FakeLLMClient, "classify", failing_classify)
+
+    response = client.post(f"/tickets/{ticket_id}/classify")
+
+    assert response.status_code == 503
+    assert response.json() == {"detail": "Model service unavailable"}
+
+    saved = client.get(f"/tickets/{ticket_id}")
+
+    assert saved.status_code == 200
+    assert saved.json() == original_ticket
