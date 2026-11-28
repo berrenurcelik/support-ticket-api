@@ -6,6 +6,18 @@ from app.config import settings
 from app.schemas import Category, Classification, Priority
 
 
+class LLMError(Exception):
+    """Base class for all errors when calling the model."""
+
+
+class LLMUnavailableError(LLMError):
+    """The model service is unreachable or too slow (maps to 503)."""
+
+
+class LLMResponseError(LLMError):
+    """The model service returned an unusable response (maps to 502)."""
+
+
 class LLMClient(ABC):
     @abstractmethod
     def classify(self, title: str, description: str) -> Classification: ...
@@ -44,27 +56,46 @@ class OllamaLLMClient(LLMClient):
         self.timeout = timeout
 
     def classify(self, title: str, description: str) -> Classification:
-        response = httpx.post(
-            f"{self.base_url}/api/chat",
-            json={
-                "model": self.model,
-                "stream": False,
-                "options": {"temperature": 0},
-                "messages": [
-                    {"role": "system", "content": CLASSIFY_SYSTEM_PROMPT},
-                    {
-                        "role": "user",
-                        "content": f"Titel: {title}\nBeschreibung: {description}",
-                    },
-                ],
-                "format": Classification.model_json_schema(),
-            },
-            timeout=self.timeout,
-        )
-        response.raise_for_status()
-        data = response.json()
+        try:
+            response = httpx.post(
+                f"{self.base_url}/api/chat",
+                json={
+                    "model": self.model,
+                    "stream": False,
+                    "options": {"temperature": 0},
+                    "messages": [
+                        {"role": "system", "content": CLASSIFY_SYSTEM_PROMPT},
+                        {
+                            "role": "user",
+                            "content": f"Titel: {title}\nBeschreibung: {description}",
+                        },
+                    ],
+                    "format": Classification.model_json_schema(),
+                },
+                timeout=self.timeout,
+            )
+            response.raise_for_status()
+        except httpx.TimeoutException as exc:
+            raise LLMUnavailableError("Model service timed out") from exc
+        except httpx.HTTPStatusError as exc:
+            status_code = exc.response.status_code
 
-        return Classification.model_validate_json(data["message"]["content"])
+            if status_code in (429, 503):
+                raise LLMUnavailableError(
+                    "Model service temporarily unavailable"
+                ) from exc
+
+            raise LLMResponseError(
+                f"Model service returned HTTP {status_code}"
+            ) from exc
+        except httpx.HTTPError as exc:
+            raise LLMUnavailableError("Model service unreachable") from exc
+
+        try:
+            data = response.json()
+            return Classification.model_validate_json(data["message"]["content"])
+        except (ValueError, KeyError, TypeError) as exc:
+            raise LLMResponseError("Model returned an invalid response") from exc
 
 
 def get_llm_client() -> LLMClient:

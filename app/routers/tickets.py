@@ -2,6 +2,7 @@ from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException
 
+from app.llm import LLMResponseError, LLMUnavailableError
 from app.schemas import Status, Ticket, TicketCreate
 from app.services.tickets import (
     TicketNotFoundError,
@@ -32,7 +33,7 @@ def get_ticket_by_id(ticket_id: int, service: ServiceDependency):
     try:
         return service.get_ticket(ticket_id)
     except TicketNotFoundError:
-        raise HTTPException(status_code=404, detail="Ticket nicht gefunden")
+        raise HTTPException(status_code=404, detail="Ticket not found")
 
 
 @router.post("/{ticket_id}/classify", response_model=Ticket)
@@ -40,4 +41,10 @@ def classify_ticket(ticket_id: int, service: ServiceDependency):
     try:
         return service.classify_ticket(ticket_id)
     except TicketNotFoundError:
-        raise HTTPException(status_code=404, detail="Ticket nicht gefunden")
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    except LLMUnavailableError:
+        raise HTTPException(status_code=503, detail="Model service unavailable")
+    except LLMResponseError:
+        raise HTTPException(
+            status_code=502, detail="Model returned an invalid response"
+        )
