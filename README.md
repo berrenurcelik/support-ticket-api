@@ -4,26 +4,24 @@ A FastAPI project for creating, listing, filtering, and classifying support tick
 
 ## Run locally
 
-Requires Python 3.12+ and `uv`. On a fresh clone, run:
+Requires Python 3.12+, `uv`, and Docker with Docker Compose. On a fresh clone:
 
 ```bash
 cp .env.example .env
 uv sync --locked
-uv run --locked fastapi dev app/main.py
 ```
 
-Open the [interactive API docs](http://127.0.0.1:8000/docs) to try the endpoints. The default configuration uses a fake classifier. To use Ollama, start it locally and set `LLM_PROVIDER=ollama` and `LLM_MODEL` to an installed model in `.env`.
-
-## PostgreSQL setup
-
-With Docker running, set `POSTGRES_PASSWORD` in your local `.env`, then run:
+Set `POSTGRES_PASSWORD` in your local `.env` and make sure Docker is running. Then start PostgreSQL, apply the migrations, and start the API:
 
 ```bash
 docker compose up -d --wait db
 uv run --locked alembic upgrade head
+uv run --locked fastapi dev app/main.py
 ```
 
-Alembic applies the migrations and creates the `tickets` table. The API currently stores tickets in memory. PostgreSQL persistence is in progress.
+Tickets are stored in PostgreSQL and survive API restarts. Open the [interactive API docs](http://127.0.0.1:8000/docs) to try the endpoints.
+
+The default configuration uses a fake classifier. To use Ollama, start it locally and set `LLM_PROVIDER=ollama` and `LLM_MODEL` to an installed model in `.env`.
 
 ## Tests and evaluation
 

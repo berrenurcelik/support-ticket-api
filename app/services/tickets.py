@@ -1,6 +1,12 @@
+from typing import Annotated
+
+from fastapi import Depends
+from sqlalchemy.orm import Session
+
+from app.database import get_db_session
 from app.llm import LLMClient, get_llm_client
 from app.schemas import Status, Ticket, TicketCreate
-from app.store import TicketStore, store
+from app.store import PostgresTicketStore, TicketStore
 
 
 class TicketNotFoundError(Exception):
@@ -43,5 +49,7 @@ class TicketService:
         return self._store.update_ticket(updated_ticket)
 
 
-def get_ticket_service() -> TicketService:
-    return TicketService(store, get_llm_client())
+def get_ticket_service(
+    session: Annotated[Session, Depends(get_db_session)],
+) -> TicketService:
+    return TicketService(PostgresTicketStore(session), get_llm_client())

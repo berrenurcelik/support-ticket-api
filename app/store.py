@@ -1,6 +1,10 @@
 from abc import ABC, abstractmethod
 from datetime import datetime
 
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.models import TicketORM
 from app.schemas import Status, Ticket, TicketCreate
 
 
@@ -50,4 +54,48 @@ class InMemoryTicketStore(TicketStore):
         return ticket
 
 
-store: TicketStore = InMemoryTicketStore()
+class PostgresTicketStore(TicketStore):
+    def __init__(self, session: Session) -> None:
+        self._session = session
+
+    def create_ticket(self, data: TicketCreate) -> Ticket:
+        row = TicketORM(
+            title=data.title,
+            description=data.description,
+            priority=data.priority.value,
+            status=Status.open.value,
+            created_at=datetime.now(),
+        )
+
+        self._session.add(row)
+        self._session.flush()
+        ticket = Ticket.model_validate(row, from_attributes=True)
+        self._session.commit()
+        return ticket
+
+    def get_ticket(self, ticket_id: int) -> Ticket | None:
+        row = self._session.get(TicketORM, ticket_id)
+        if row is None:
+            return None
+        return Ticket.model_validate(row, from_attributes=True)
+
+    def list_tickets(self, status: Status | None = None) -> list[Ticket]:
+        statement = select(TicketORM).order_by(TicketORM.id)
+        if status is not None:
+            statement = statement.where(TicketORM.status == status.value)
+
+        rows = self._session.scalars(statement)
+        return [Ticket.model_validate(row, from_attributes=True) for row in rows]
+
+    def update_ticket(self, ticket: Ticket) -> Ticket:
+        row = self._session.get_one(TicketORM, ticket.id)
+        row.title = ticket.title
+        row.description = ticket.description
+        row.priority = ticket.priority.value
+        row.status = ticket.status.value
+        row.created_at = ticket.created_at
+        row.category = ticket.category.value if ticket.category is not None else None
+        row.summary = ticket.summary
+
+        self._session.commit()
+        return ticket
