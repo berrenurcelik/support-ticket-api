@@ -3,7 +3,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env")
+    model_config = SettingsConfigDict(
+        env_file=".env", extra="ignore", hide_input_in_errors=True
+    )
 
     llm_provider: str = "fake"
     llm_model: str = ""
@@ -13,3 +15,17 @@ class Settings(BaseSettings):
 
 
 settings = Settings()
+
+
+class DatabaseSettings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        extra="ignore",
+        hide_input_in_errors=True,
+    )
+
+    postgres_host: str = "127.0.0.1"
+    postgres_port: int
+    postgres_user: str
+    postgres_db: str
+    postgres_password: SecretStr
