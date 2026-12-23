@@ -19,5 +19,31 @@ services:
       timeout: 3s
       retries: 10
 
+  api:
+    build: .
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: "${POSTGRES_USER:?Set POSTGRES_USER}"
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}"
+      POSTGRES_DB: "${POSTGRES_DB:?Set POSTGRES_DB}"
+    ports:
+      - "127.0.0.1:8001:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - /app/.venv/bin/python
+        - -c
+        - |
+          from urllib.request import urlopen
+          with urlopen("http://127.0.0.1:8000/health", timeout=2) as response:
+              assert response.status == 200
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
 volumes:
   postgres_data:
