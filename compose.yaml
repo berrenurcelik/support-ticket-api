@@ -21,6 +21,12 @@ services:
 
   api:
     build: .
+    command:
+      - /bin/sh
+      - -ec
+      - |
+        /app/.venv/bin/alembic upgrade head
+        exec /app/.venv/bin/fastapi run app/main.py --host 0.0.0.0 --port 8000
     environment:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"

@@ -2,6 +2,22 @@
 
 A FastAPI project for creating, listing, filtering, and classifying support tickets. Classification assigns a category and priority and generates a short summary.
 
+## Run with Docker Compose
+
+Requires Docker with Docker Compose. On a fresh clone, copy the configuration template:
+
+```bash
+cp .env.example .env
+```
+
+Set `POSTGRES_PASSWORD` in your local `.env`, then run:
+
+```bash
+docker compose up --build --wait
+```
+
+Compose starts PostgreSQL. The API container applies any pending database migrations before starting FastAPI. Open the [interactive API docs](http://127.0.0.1:8001/docs) to try the endpoints.
+
 ## Run locally
 
 Requires Python 3.12+, `uv`, and Docker with Docker Compose. On a fresh clone:
