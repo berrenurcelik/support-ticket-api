@@ -19,11 +19,15 @@ class LLMResponseError(LLMError):
 
 
 class LLMClient(ABC):
+    model: str
+
     @abstractmethod
     def classify(self, title: str, description: str) -> Classification: ...
 
 
 class FakeLLMClient(LLMClient):
+    model = "fake"
+
     def classify(self, title: str, description: str) -> Classification:
         return Classification(
             category=Category.other,

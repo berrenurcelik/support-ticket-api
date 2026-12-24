@@ -1,12 +1,16 @@
+import logging
+from time import perf_counter
 from typing import Annotated
 
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db_session
-from app.llm import LLMClient, get_llm_client
+from app.llm import LLMClient, LLMError, get_llm_client
 from app.schemas import Status, Ticket, TicketCreate
 from app.store import PostgresTicketStore, TicketStore
+
+logger = logging.getLogger("uvicorn.error")
 
 
 class TicketNotFoundError(Exception):
@@ -31,12 +35,24 @@ class TicketService:
         return ticket
 
     def classify_ticket(self, ticket_id: int) -> Ticket:
+        started_at = perf_counter()
         ticket = self.get_ticket(ticket_id)
 
-        result = self._llm_client.classify(
-            title=ticket.title,
-            description=ticket.description,
-        )
+        try:
+            result = self._llm_client.classify(
+                title=ticket.title,
+                description=ticket.description,
+            )
+        except LLMError as error:
+            duration_ms = (perf_counter() - started_at) * 1000
+            logger.warning(
+                "ticket_classification outcome=error model=%s "
+                "duration_ms=%.1f error=%s",
+                self._llm_client.model,
+                duration_ms,
+                type(error).__name__,
+            )
+            raise
 
         updated_ticket = ticket.model_copy(
             update={
@@ -46,7 +62,14 @@ class TicketService:
             }
         )
 
-        return self._store.update_ticket(updated_ticket)
+        saved_ticket = self._store.update_ticket(updated_ticket)
+        duration_ms = (perf_counter() - started_at) * 1000
+        logger.info(
+            "ticket_classification outcome=success model=%s duration_ms=%.1f",
+            self._llm_client.model,
+            duration_ms,
+        )
+        return saved_ticket
 
 
 def get_ticket_service(
