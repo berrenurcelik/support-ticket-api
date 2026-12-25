@@ -19,3 +19,11 @@ class TicketORM(Base):
     created_at: Mapped[datetime]
     category: Mapped[str | None]
     summary: Mapped[str | None] = mapped_column(String(500))
+
+
+class DocumentORM(Base):
+    __tablename__ = "documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    title: Mapped[str]
+    source: Mapped[str]
