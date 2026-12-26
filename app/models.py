@@ -1,6 +1,7 @@
 from datetime import datetime
 
-from sqlalchemy import String
+from pgvector.sqlalchemy import VECTOR
+from sqlalchemy import ForeignKey, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -27,3 +28,13 @@ class DocumentORM(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str]
     source: Mapped[str]
+
+
+class ChunkORM(Base):
+    __tablename__ = "chunks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("documents.id"))
+    text: Mapped[str] = mapped_column(Text)
+    position: Mapped[int]
+    embedding: Mapped[list[float]] = mapped_column(VECTOR(768))
