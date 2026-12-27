@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     llm_timeout_seconds: float = 60
     embedding_base_url: str | None = None
     embedding_model: str | None = None
+    embedding_api_key: SecretStr | None = None
 
 
 settings = Settings()

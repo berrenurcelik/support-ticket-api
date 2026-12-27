@@ -1,7 +1,10 @@
 from collections.abc import Callable
 from pathlib import Path
 
+from sqlalchemy.dialects.postgresql import insert
+
 from app.database import get_session_factory
+from app.embeddings import embed_text
 from app.models import ChunkORM, DocumentORM
 
 
@@ -32,7 +35,14 @@ def split_into_chunks(text: str) -> list[str]:
     return chunks
 
 
-def main(embed: Callable[[str], list[float]] | None = None) -> None:
+def main(
+    embed: Callable[[str], list[float]] | None = None,
+    *,
+    save: bool = False,
+) -> None:
+    if save and embed is None:
+        raise ValueError("Saving requires an embedding function")
+
     for source in sorted(Path("data/kb").glob("*.md")):
         markdown = source.read_text(encoding="utf-8")
         heading, _, body = markdown.partition("\n")
@@ -40,15 +50,24 @@ def main(embed: Callable[[str], list[float]] | None = None) -> None:
 
         session_factory = get_session_factory()
         with session_factory() as session:
-            document = DocumentORM(title=title, source=source.as_posix())
-            session.add(document)
-            session.flush()
-            print(f"Dokument-ID: {document.id}")
+            statement = (
+                insert(DocumentORM)
+                .values(title=title, source=source.as_posix())
+                .on_conflict_do_nothing(constraint="uq_documents_source")
+                .returning(DocumentORM.id)
+            )
+            document_id = session.scalar(statement)
+
+            if document_id is None:
+                print(f"Bereits importiert: {source.as_posix()}")
+                continue
+
+            print(f"Dokument-ID: {document_id}")
 
             for position, chunk in enumerate(split_into_chunks(body)):
                 if embed is not None:
                     row = ChunkORM(
-                        document_id=document.id,
+                        document_id=document_id,
                         text=chunk,
                         position=position,
                         embedding=embed(chunk),
@@ -59,10 +78,14 @@ def main(embed: Callable[[str], list[float]] | None = None) -> None:
                         f"Chunk {position}: ID {row.id}, Dokument-ID {row.document_id}"
                     )
 
+            if save:
+                session.commit()
+                print("Dokument und Chunks gespeichert.")
+
         print(f"Titel: {title}")
         print(f"Quelle: {source.as_posix()}")
         print()
 
 
 if __name__ == "__main__":
-    main()
+    main(embed=embed_text, save=True)
