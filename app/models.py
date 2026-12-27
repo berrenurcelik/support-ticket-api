@@ -1,7 +1,7 @@
 from datetime import datetime
 
 from pgvector.sqlalchemy import VECTOR
-from sqlalchemy import ForeignKey, String, Text
+from sqlalchemy import ForeignKey, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -24,6 +24,7 @@ class TicketORM(Base):
 
 class DocumentORM(Base):
     __tablename__ = "documents"
+    __table_args__ = (UniqueConstraint("source", name="uq_documents_source"),)
 
     id: Mapped[int] = mapped_column(primary_key=True)
     title: Mapped[str]

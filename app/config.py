@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     llm_api_key: SecretStr | None = None
     llm_base_url: str = "http://localhost:11434"
     llm_timeout_seconds: float = 60
+    embedding_base_url: str | None = None
+    embedding_model: str | None = None
 
 
 settings = Settings()
